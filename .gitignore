@@ -1,0 +1,25 @@
+# --- Datasets: too large for GitHub, and anyone can re-download them ---
+data/
+
+# --- Python / Jupyter clutter ---
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# --- Paper PDFs: publisher copyright, keep them local only ---
+papers/
+
+# --- Personal / course files that should NOT be public ---
+Project Proposal_Group 6.pdf
+Project Proposal.pdf
+Detecting sensor drift early_ a build guide.html
+Project Proposal - Sensor Drift.pdf
+Project Proposal - Sensor Drift.docx
+~$*
+
+# --- OS clutter ---
+Thumbs.db
+desktop.ini
+.DS_Store
