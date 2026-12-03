@@ -1,0 +1,5 @@
+detector,1 window (single),2 in a row
+KS test,50.0,0.0
+Isolation Forest,15.0,5.0
+PCA reconstruction,30.0,5.0
+ADWIN (needs labels),0.0,0.0

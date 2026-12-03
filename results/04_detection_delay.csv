@@ -1,0 +1,37 @@
+kind,level,detector,runs detected,median delay,CI low,CI high
+offset,small,KS test,18,100.0,100.0,150.0
+offset,small,Isolation Forest,2,125.0,50.0,200.0
+offset,small,PCA reconstruction,9,150.0,100.0,250.0
+offset,small,ADWIN (needs labels),0,,,
+offset,medium,KS test,20,100.0,100.0,100.0
+offset,medium,Isolation Forest,15,100.0,100.0,101.24999999999318
+offset,medium,PCA reconstruction,20,100.0,100.0,100.0
+offset,medium,ADWIN (needs labels),4,114.5,91.0,283.0
+offset,large,KS test,20,100.0,100.0,100.0
+offset,large,Isolation Forest,19,100.0,100.0,100.0
+offset,large,PCA reconstruction,20,100.0,100.0,100.0
+offset,large,ADWIN (needs labels),5,37.0,28.0,286.0
+gain,small,KS test,2,325.0,250.0,400.0
+gain,small,Isolation Forest,1,200.0,200.0,200.0
+gain,small,PCA reconstruction,1,250.0,250.0,250.0
+gain,small,ADWIN (needs labels),0,,,
+gain,medium,KS test,9,150.0,100.0,300.0
+gain,medium,Isolation Forest,1,200.0,200.0,200.0
+gain,medium,PCA reconstruction,4,200.0,150.0,300.0
+gain,medium,ADWIN (needs labels),0,,,
+gain,large,KS test,17,100.0,100.0,100.0
+gain,large,Isolation Forest,9,100.0,100.0,350.0
+gain,large,PCA reconstruction,14,100.0,100.0,200.0
+gain,large,ADWIN (needs labels),0,,,
+gradual,small,KS test,20,300.0,250.0,325.0
+gradual,small,Isolation Forest,8,375.0,300.0,400.0
+gradual,small,PCA reconstruction,19,350.0,300.0,400.0
+gradual,small,ADWIN (needs labels),1,364.0,364.0,364.0
+gradual,medium,KS test,20,200.0,150.0,225.0
+gradual,medium,Isolation Forest,17,300.0,250.0,350.0
+gradual,medium,PCA reconstruction,20,250.0,200.0,250.0
+gradual,medium,ADWIN (needs labels),4,285.0,267.0,352.0
+gradual,large,KS test,20,150.0,150.0,150.0
+gradual,large,Isolation Forest,20,200.0,200.0,250.0
+gradual,large,PCA reconstruction,20,150.0,150.0,150.0
+gradual,large,ADWIN (needs labels),7,181.0,158.0,366.0

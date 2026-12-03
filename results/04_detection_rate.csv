@@ -1,0 +1,10 @@
+kind,level,KS test,Isolation Forest,PCA reconstruction,ADWIN (needs labels)
+offset,small,90.0,10.0,45.0,0.0
+offset,medium,100.0,75.0,100.0,20.0
+offset,large,100.0,95.0,100.0,25.0
+gain,small,10.0,5.0,5.0,0.0
+gain,medium,45.0,5.0,20.0,0.0
+gain,large,85.0,45.0,70.0,0.0
+gradual,small,100.0,40.0,95.0,5.0
+gradual,medium,100.0,85.0,100.0,20.0
+gradual,large,100.0,100.0,100.0,35.0
