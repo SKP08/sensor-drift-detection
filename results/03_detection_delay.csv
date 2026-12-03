@@ -1,0 +1,5 @@
+,first alarm at reading,detection delay (readings),batch of first alarm,false alarms on drift-free data
+KS test,323,100,2,0
+Isolation Forest,323,100,2,0
+PCA reconstruction,323,100,2,0
+ADWIN (needs labels),1630,1407,3,0
