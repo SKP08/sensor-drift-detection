@@ -5,8 +5,8 @@ Each stage is one notebook (or a small group of notebooks). Each builds on the o
 | # | Stage | Notebook | What it does | Question it answers | Status |
 |---|---|---|---|---|---|
 | 0 | Setup | — | Python, libraries, VS Code, GitHub, gas data downloaded | "Is everything ready?" | ✅ Done |
-| 1 | Explore the data | `01_explore_gas_data.ipynb` | Load the gas data, check quality, visualise drift (graphs + numbers) | "Does drift really exist in our data?" | ▶ Now |
-| 2 | Baseline model | `02_gas_classifier.ipynb` | Train a gas classifier (SVM) on batch 1 only; test on batches 2–10 in time order | "How much does drift damage a model?" | |
+| 1 | Explore the data | `01_explore_gas_data.ipynb` | Load the gas data, check quality, visualise drift (graphs + numbers) | "Does drift really exist in our data?" | ✅ Done |
+| 2 | Baseline model | `02_gas_classifier.ipynb` | Train a gas classifier (SVM) on batch 1 only; test on batches 2–10 in time order | "How much does drift damage a model?" | ▶ Now |
 | 3 | Drift detectors | `03_drift_detectors.ipynb` | Build KS test, Isolation Forest, PCA reconstruction error (label-free) + ADWIN (needs labels) | "Can we catch drift without labels?" | |
 | 4 | Experiments | `04_experiments_gas.ipynb` | Calibrate alarm thresholds; inject controlled drift (offset, gain, gradual); repeat with many seeds; measure delay, false alarms, precision, recall, lead time | "Which detector is best, and how early does it warn?" | |
 | 5 | Second sensor type | `05_intel_lab.ipynb` | Same pipeline on Intel Berkeley Lab (temperature / humidity / light) | "Does it work on a different kind of sensor?" | |
