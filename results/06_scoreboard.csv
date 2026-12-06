@@ -1,0 +1,5 @@
+detector,detection rate (%),false-alarm runs (%)
+KS test,52.77777777777778,39.285714285714285
+Isolation Forest,0.0,0.0
+PCA reconstruction,28.968253968253972,3.571428571428571
+ADWIN (needs labels),25.396825396825395,0.0

@@ -10,7 +10,7 @@ Each stage is one notebook (or a small group of notebooks). Each builds on the o
 | 3 | Drift detectors | `03_drift_detectors.ipynb` | Build KS test, Isolation Forest, PCA reconstruction error (label-free) + ADWIN (needs labels) | "Can we catch drift without labels?" | ✅ Done |
 | 4 | Experiments | `04_experiments_gas.ipynb` | Calibrate alarm thresholds; inject controlled drift (offset, gain, gradual); repeat with many seeds; measure delay, false alarms, precision, recall, lead time | "Which detector is best, and how early does it warn?" | ✅ Done |
 | 5 | Second sensor type | `05_intel_lab.ipynb` | Same pipeline on Intel Berkeley Lab (temperature / humidity / light) | "Does it work on a different kind of sensor?" | ✅ Done |
-| 6 | Third sensor type | `06_senseurcity.ipynb` | Same pipeline on SensEURCity low-cost air sensors | "Does it hold in real field deployments?" | Optional (future work if time is short) |
+| 6 | Third sensor type | `06_senseurcity.ipynb` | Same pipeline on SensEURCity low-cost air sensors | "Does it hold in real field deployments?" | ✅ Done |
 | 7 | The fixer | `07_detect_and_retrain.ipynb` | When an alarm fires, retrain the model; show accuracy recovering | "Can we recover once drift is caught?" | ✅ Done |
 | 8 | Live dashboard | `dashboard/` | Replay sensor data "live": drift → alarm → retrain → recovery | The demo for the presentation | ▶ Next |
 | 9 | Report + presentation | `docs/` | Write-up with the 12 papers, method, results, limitations; slides | Final submission | |
