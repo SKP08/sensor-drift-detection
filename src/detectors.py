@@ -41,6 +41,25 @@ class _WindowDetector:
         self.calib_scores = np.array(scores)
         return self.threshold
 
+    def calibrate_blocks(self, X_calib, window_size, margin=None):
+        """Calibrate on CONSECUTIVE windows of drift-free data (for time series).
+
+        Readings taken minutes apart are very similar (autocorrelation), so a window of
+        consecutive readings varies much more than a window of randomly picked readings.
+        Here we score back-to-back windows of the drift-free period, exactly like the
+        detector will see them later, and put the threshold just beyond the most extreme one:
+            higher-is-drift scores : threshold = largest calibration score x margin (default 1.1)
+            KS p-values            : threshold = smallest calibration p-value / margin (default 2)
+        """
+        starts = range(0, len(X_calib) - window_size + 1, window_size)
+        scores = np.array([self.score(X_calib[s:s + window_size]) for s in starts])
+        if self.higher_is_drift:
+            self.threshold = float(scores.max() * (1.1 if margin is None else margin))
+        else:
+            self.threshold = float(scores.min() / (2.0 if margin is None else margin))
+        self.calib_scores = scores
+        return self.threshold
+
     def alarm(self, X_window):
         s = self.score(X_window)
         return s > self.threshold if self.higher_is_drift else s < self.threshold
