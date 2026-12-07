@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sensor Drift Watch</title>
+<meta name="description" content="Label-free early detection of sensor drift: a live replay and results from three sensor datasets. MITS-6800G final project, Ontario Tech University.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, exact lab report; findings stated plainly.
+   IDEA: a sensor test bench: the replay is the instrument, the rest is its report.
+   PICTURE: live replay of 13,688 gas readings drifting away from "normal", with alarm, retrain, recovery.
+   COLOUR and TYPE: white paper, black ink, concrete grey planes, safety yellow only for alarms; Hanken Grotesk.
+   LAYOUT: instrument first (full width), then report sections with the finding as each heading. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111110,#ecebe6);--mute:light-dark(#5d5d58,#a3a29c);--plane:light-dark(#d8d8d4,#2c2c2a);--plane2:light-dark(#ededea,#232322);--line:light-dark(#c4c4bf,#3d3d3a);--alarm:#ffe600;--alarmInk:#111110}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:600;line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(26px,3.4vw,40px);max-width:24ch}h3{font-size:19px}
+p{max-width:68ch;margin:.6em 0}.mute{color:var(--mute)}.small{font-size:14px}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+.fig{position:relative;min-height:340px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between;padding:14px max(5vw,16px);border-bottom:1px solid var(--line)}
+.top b{font-weight:700}.top nav{display:flex;flex-wrap:wrap;gap:4px 18px}.top a{color:var(--ink);text-decoration:none;font-size:15px}.top a:hover{text-decoration:underline}
+.hero{padding-bottom:0}.hero h1{font-size:clamp(32px,4.6vw,52px);max-width:22ch}
+.lede{font-size:18px;color:var(--mute);margin-top:14px}
+.byline{font-size:15px;color:var(--mute);margin-top:6px}
+</style>
+<header class="top"><span><b>Sensor Drift Watch</b> <span class="mute">MITS-6800G final project</span></span>
+<nav aria-label="Sections"><a href="#replay">Live replay</a><a href="#problem">Problem</a><a href="#datasets">Datasets</a><a href="#explore">Injected faults</a><a href="#real">Real drift</a><a href="#retrain">Retraining</a><a href="#method">Method</a></nav></header>
+
+<section class="band hero"><div class="wrap">
+<h1>Label-free early detection of sensor drift: a cross-domain empirical study</h1>
+<p class="lede">Sensors drift silently, and a model trained on old readings fails without warning. This page replays 13,688 real gas-sensor readings recorded over 36 months, passed to a model trained in month 1. Press Play to see the readings move away from “normal”, the drift alarm fire without any labels, the model retrain, and accuracy recover.</p>
+<p class="byline">Shubh Patel and Jenilkumar Pankajkumar Panchal, Ontario Tech University</p>
+</div></section>
+
+<style>
+#replay{padding-top:24px}
+.bench{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;background:var(--plane);padding:16px;border-radius:6px}
+.panel{background:var(--bg);border-radius:4px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.panel h3{font-size:15px;font-weight:600}.panel .cap{font-size:13px;color:var(--mute)}
+#sc{min-height:330px;flex:1}#ch{min-height:250px}
+.ctrl{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{min-height:44px;padding:0 18px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:4px;cursor:pointer;font-weight:600}
+.btn.ghost{background:transparent;color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:4px}.seg button{min-height:40px;padding:0 12px;border:1px solid var(--line);background:var(--bg);border-radius:4px;cursor:pointer;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#scrub{flex:1 1 200px;accent-color:var(--ink);height:44px}
+.read{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.read div{background:var(--plane2);padding:8px 10px;border-radius:4px}.read span{display:block;font-size:13px;color:var(--mute)}.read b{font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.meter{position:relative;height:30px;background:var(--plane2);border-radius:4px;overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--ink);transition:width .2s}.meter i.on{background:var(--alarm)}
+.meter s{position:absolute;top:0;bottom:0;left:33.33%;border-left:2px dashed var(--mute)}
+.meter em{position:absolute;right:8px;top:5px;font-style:normal;font-size:13px;font-weight:600;color:var(--mute)}
+.log{list-style:none;margin:0;padding:0;font-size:14px;min-height:96px}.log li{padding:3px 0;border-bottom:1px solid var(--plane2)}
+.log li.al{font-weight:600}.log li.al::before{content:"";display:inline-block;width:10px;height:10px;background:var(--alarm);border:1px solid var(--alarmInk);margin-right:6px;vertical-align:-1px}
+.keys{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute)}.keys i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+@media(max-width:860px){.bench{grid-template-columns:minmax(0,1fr)}.read{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band" id="replay"><div class="wrap">
+<div class="bench">
+ <div class="ctrl">
+  <button class="btn" id="play">Play</button><button class="btn ghost" id="restart">Restart</button>
+  <div class="seg" id="speed" role="group" aria-label="Speed"><button data-s="1" aria-pressed="true">1×</button><button data-s="3">3×</button><button data-s="8">8×</button></div>
+  <input type="range" id="scrub" min="0" max="136" value="0" aria-label="Position in the stream">
+ </div>
+ <div class="ctrl"><span class="small mute">Retraining strategy:</span><div class="seg" id="strat" role="group" aria-label="Retraining strategy"></div></div>
+ <div class="panel">
+  <h3>Current sensor readings</h3>
+  <div class="cap">Each dot is one reading (128 sensor features reduced to 2 with PCA). Grey dots are the data the current model treats as normal.</div>
+  <div class="fig" id="sc"><canvas aria-label="Sensor readings compared with normal"></canvas></div>
+  <div class="keys" id="keys"></div>
+ </div>
+ <div class="panel">
+  <div class="read">
+   <div><span>Month</span><b id="rMonth">1</b></div>
+   <div><span>Accuracy (window)</span><b id="rAcc">–</b></div>
+   <div><span>Labels used</span><b id="rLab">–</b></div>
+   <div><span>Retrains</span><b id="rRet">0</b></div>
+  </div>
+  <h3 id="mTitle">Drift level</h3>
+  <div class="meter" aria-hidden="true"><i id="mBar"></i><s></s><em id="mTxt">normal</em></div>
+  <div class="cap">Dashed line: alarm threshold. An alarm is raised after two consecutive windows above it. No labels are required.</div>
+  <h3>Model accuracy per window</h3>
+  <div class="fig" id="ch"><canvas aria-label="Accuracy over time"></canvas></div>
+  <div class="cap">Grey line: the frozen model, which is never retrained. Yellow marks: drift alarms. Black marks: retraining.</div>
+  <ul class="log" id="log" aria-live="polite"></ul>
+ </div>
+</div>
+<p class="small mute">Data: UCI Gas Sensor Array Drift (Vergara et al., 2012), windows of 100 readings, Logistic Regression classifier. On retraining, the true labels of the next 200 readings are requested; the previous model remains in use until they arrive.</p>
+</div></section>
+
+<style>
+.alt{background:var(--plane2)}
+.bars{display:grid;gap:6px;margin-top:20px;max-width:900px;overflow-x:clip}
+.bar{display:grid;grid-template-columns:10.5em minmax(0,1fr) 10em;gap:10px;align-items:center;font-size:14px}
+.bar .t{height:24px;background:var(--plane);border-radius:3px;position:relative;overflow:hidden}
+.bar .t i{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.bar .t.two i{bottom:50%}.bar .t u{position:absolute;left:0;top:50%;bottom:0;background:var(--alarm);border-right:1px solid var(--alarmInk)}
+.bar b{font-size:13px;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:13px;color:var(--mute);margin-top:12px}
+.legend i{display:inline-block;width:14px;height:10px;margin-right:6px;vertical-align:-1px}
+@media(max-width:600px){.bar{grid-template-columns:6.5em minmax(0,1fr) 7.5em;gap:8px;font-size:13px}}
+</style>
+<section class="band alt" id="problem"><div class="wrap">
+<h2>A model that scored 99% in month 1 fell to 17% by month 23, with no warning.</h2>
+<p>Gas sensors age, so the same gas produces a different signal months later, and the classifier gradually labels almost every sample as Ethanol. The chart compares the frozen model on each later batch with the same model retrained on the previous batch.</p>
+<div class="bars" id="probBars"></div>
+<div class="legend"><span><i style="background:var(--ink)"></i>Frozen (trained once, month 1)</span><span><i style="background:var(--alarm);outline:1px solid var(--alarmInk)"></i>Retrained on the previous batch (frozen → retrained)</span></div>
+</div></section>
+
+<style>
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th:first-child,td:first-child{text-align:left}thead th{font-size:14px;font-weight:600;color:var(--mute);vertical-align:bottom}
+td.best{background:var(--alarm);color:var(--alarmInk);font-weight:700}
+td small{display:block;color:var(--mute);font-size:13px}td.best small{color:var(--alarmInk)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:28px}
+.three p{font-size:15px;margin:.3em 0}
+@media(max-width:760px){.three{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="datasets"><div class="wrap">
+<h2>Across three sensor types, the best detector was different each time.</h2>
+<div class="three">
+ <div><h3>Gas sensors (laboratory)</h3><p class="mute">UCI Gas Sensor Array Drift: 16 metal-oxide sensors, 13,910 readings, 6 gases, 36 months.</p><p>Best: <b>KS test</b>, which detected most drifts with no false alarms.</p></div>
+ <div><h3>Indoor climate (office)</h3><p class="mute">Intel Berkeley Research Lab: 54 motes recording temperature and humidity every 31 s for 5 weeks.</p><p>Best: <b>PCA reconstruction</b>, after comparing each sensor with its neighbours.</p></div>
+ <div><h3>Outdoor air quality (city)</h3><p class="mute">SensEURCity Zagreb: 14 low-cost O₃/NO₂ sensor boxes co-located with a reference station in 2020 and 2021.</p><p>A trade-off: <b>KS</b> is more sensitive, while <b>PCA</b> raises fewer false alarms.</p></div>
+</div>
+<div class="scroll" style="margin-top:28px"><table class="stack" id="board"></table></div>
+<p class="small mute">Detection rate: share of runs with an injected drift that raised an alarm. False alarms: share of drift-free runs that raised one. Highlighted: best balance for each sensor type. ADWIN monitors the model’s errors and therefore requires true labels; the other three detectors require none.</p>
+</div></section>
+
+<style>
+.exp{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:28px;margin-top:24px;align-items:start}
+.exp label,.exp .lb{display:block;font-size:14px;color:var(--mute);margin:14px 0 6px}
+.exp select{min-height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);width:100%}
+#expNote{font-size:15px}
+@media(max-width:760px){.exp{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band alt" id="explore"><div class="wrap">
+<h2>Detection rates for injected faults, by sensor type, fault and strength.</h2>
+<p>Three standard sensor faults were injected into clean data in repeated runs: an <b>offset</b> (a constant shift), a <b>gain</b> change (a multiplicative error) and <b>gradual</b> drift (a growing shift). Select a combination to view the results.</p>
+<div class="exp">
+ <div>
+  <label for="eData">Sensor type</label><select id="eData"><option value="gas">Gas sensors (laboratory)</option><option value="intel">Indoor climate (Intel Lab)</option><option value="city">Outdoor air quality (Zagreb)</option></select>
+  <span class="lb">Fault</span><div class="seg" id="eKind"><button data-v="offset" aria-pressed="true">Offset</button><button data-v="gain">Gain</button><button data-v="gradual">Gradual</button></div>
+  <span class="lb">Strength</span><div class="seg" id="eLevel"><button data-v="small">Small</button><button data-v="medium" aria-pressed="true">Medium</button><button data-v="large">Large</button></div>
+ </div>
+ <div><h3>Share of runs in which each detector raised an alarm</h3><div class="bars" id="expBars"></div><p id="expNote" class="mute"></p></div>
+</div>
+</div></section>
+
+<style>
+.real{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;margin-top:28px}
+.big{display:flex;flex-wrap:wrap;gap:8px 28px;margin:14px 0}
+.big div span{display:block;font-size:13px;color:var(--mute)}.big b{font-size:clamp(28px,3.4vw,40px);font-weight:600;white-space:nowrap}
+@media(max-width:760px){.real{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="real"><div class="wrap">
+<h2>On real drift, without injection, the label-free detectors still raised alarms.</h2>
+<div class="real">
+ <div>
+  <h3>Zagreb: the same sensors nine months later</h3>
+  <p>An ozone calibration model was fitted in summer 2020 and evaluated against the reference station again in spring 2021.</p>
+  <div class="big"><div><span>Error (MAE, µg/m³)</span><b id="cMae">–</b></div><div><span>R² (1 = perfect)</span><b id="cR2">–</b></div></div>
+  <p>Share of days flagged by each detector, without labels:</p>
+  <div class="bars" id="cityBars"></div>
+  <p class="small mute">Part of this change reflects the season, not only sensor ageing.</p>
+ </div>
+ <div>
+  <h3>Intel Lab: battery failures in real motes</h3>
+  <p>As a mote’s battery runs low, its temperature reading rises. Comparing each mote with its neighbours first reduced false alarms (share of drift-free runs with an alarm):</p>
+  <div class="bars" id="fixBars"></div>
+  <p>On 48 real battery failures (black: share detected; yellow: detected early):</p>
+  <div class="bars" id="failBars"></div>
+ </div>
+</div>
+</div></section>
+
+<style>
+#pareto{min-height:460px;margin-top:20px}
+</style>
+<section class="band alt" id="retrain"><div class="wrap">
+<h2>Retraining only on alarms kept 93% accuracy with about 7× fewer labels.</h2>
+<p>Labels are costly, since each one requires a laboratory measurement. Four policies for deciding <i>when</i> to retrain were compared, averaged over 5 runs. Higher is more accurate; further left is cheaper.</p>
+<div class="fig" id="pareto"><svg role="img" aria-label="Accuracy versus labels used for each strategy"></svg></div>
+</div></section>
+
+<style>
+.steps{list-style:none;padding:0;margin:24px 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px;counter-reset:s}
+.steps li{counter-increment:s;border-top:3px solid var(--ink);padding-top:10px;font-size:15px}
+.steps li::before{content:counter(s);font-weight:700;font-size:22px;display:block}
+.refs{columns:2 340px;column-gap:36px;font-size:14px;padding-left:1.4em;margin-top:20px}.refs li{margin-bottom:6px;break-inside:avoid}
+@media(max-width:900px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band" id="method"><div class="wrap">
+<h2>Method</h2>
+<ol class="steps">
+ <li><b>Time-based split.</b> Models are trained on earlier data and tested on later data only, to avoid leakage.</li>
+ <li><b>Sliding windows.</b> The stream is grouped into windows (100 readings, or 24 hours outdoors), each compared with the reference data.</li>
+ <li><b>Label-free scores.</b> KS test on PCA components, Isolation Forest and PCA reconstruction error; ADWIN on model errors as the labelled baseline.</li>
+ <li><b>Calibrated thresholds.</b> Thresholds are set on drift-free data for a 1% false-alarm rate, with an alarm after two consecutive windows.</li>
+ <li><b>Retraining.</b> On an alarm, 200 labels are requested, the model is retrained and the reference data is updated.</li>
+</ol>
+<h3 style="margin-top:40px">References</h3>
+<ol class="refs">
+ <li>Ni et al., “Sensor network data fault types,” ACM TOSN, 2009.</li>
+ <li>Teh, Kempa-Liehr, Wang, “Sensor data quality: a systematic review,” J. Big Data, 2020.</li>
+ <li>Kumar, Rajasegarar, Palaniswami, “Automatic sensor drift detection and correction using spatial kriging and Kalman filtering,” DCOSS, 2013.</li>
+ <li>de Bruijn et al., “Benchmark datasets for fault detection and classification in sensor data,” SENSORNETS, 2016.</li>
+ <li>Vergara et al., “Chemical gas sensor drift compensation using classifier ensembles,” Sensors and Actuators B, 2012.</li>
+ <li>Van Poppel et al., “SensEURCity: a multi-city air quality dataset collected for 2020/2021 using open low-cost sensor systems,” Scientific Data, 2023.</li>
+ <li>Gama et al., “A survey on concept drift adaptation,” ACM Computing Surveys, 2014.</li>
+ <li>Lu et al., “Learning under concept drift: a review,” IEEE TKDE, 2019.</li>
+ <li>Bifet, Gavaldà, “Learning from time-changing data with adaptive windowing,” SIAM SDM, 2007.</li>
+ <li>Rabanser, Günnemann, Lipton, “Failing loudly: an empirical study of methods for detecting dataset shift,” NeurIPS, 2019.</li>
+ <li>Liu, Ting, Zhou, “Isolation forest,” IEEE ICDM, 2008.</li>
+ <li>Poenaru-Olaru et al., “Are concept drift detectors reliable alarming systems? A comparative study,” IEEE Big Data, 2022.</li>
+</ol>
+</div></section>
+
+<footer class="band" style="background:var(--ink);color:var(--bg)"><div class="wrap">
+<h3>Label-Free Early Detection of Sensor Drift: A Cross-Domain Empirical Study</h3>
+<p>Shubh Patel and Jenilkumar Pankajkumar Panchal · MITS-6800G Machine Learning, Ontario Tech University · Instructor: Dr. Amirali Abari</p>
+<p style="opacity:.75" class="small">Code and notebooks: GitHub, SKP08/sensor-drift-detection. Data: UCI Gas Sensor Array Drift, Intel Berkeley Research Lab, SensEURCity (Zenodo).</p>
+</div></footer>
+
+<script src="demo_data.js"></script>
+<script>
+{
+const D = window.DEMO, $ = id => document.getElementById(id);
+const probe = document.createElement("i"); probe.style.display = "none"; document.body.append(probe);
+const css = n => { probe.style.color = `var(${n})`; return getComputedStyle(probe).color; };
+const ink = () => getComputedStyle(document.body).color;
+const GAS_COL = ["#1f5fa8", "#d9480f", "#2b8a3e", "#862e9c", "#c2255c", "#8a6d1e"];
+const pct = v => v == null ? "–" : (v >= 10 || v === 0 ? Math.round(v) : Math.round(v * 10) / 10) + "%";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- live replay ---------- */
+const STRATS = ["frozen", "schedule", "ks", "pca", "always"];
+const N = D.batch.length;
+let strat = "ks", t = 0, playing = false, speed = 1, timer = null;
+$("strat").innerHTML = STRATS.map(k => `<button data-k="${k}" aria-pressed="${k === strat}">${esc(D.replays[k].name)}</button>`).join("");
+$("keys").innerHTML = D.gases.map((g, i) => `<span><i style="background:${GAS_COL[i]}"></i>${esc(g)}</span>`).join("");
+$("scrub").max = N - 1;
+const month = w => "month " + D.batch_months[D.batch[w]] + " (batch " + D.batch[w] + ")";
+
+function normalSet(w) {
+  const ev = D.replays[strat].event; let last = -1;
+  for (let i = 0; i <= w; i++) if (ev[i] === "retrain") last = i;
+  if (last < 0) return D.scatter.ref;
+  return [last - 1, last].filter(i => i >= 0).flatMap(i => D.scatter.windows[i]);
+}
+function fit(cv) {
+  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  cv.width = Math.max(1, r.width * dpr); cv.height = Math.max(1, r.height * dpr);
+  const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); return [c, r.width, r.height];
+}
+function drawScatter() {
+  const cv = $("sc").firstElementChild, [c, W, H] = fit(cv), [x0, x1] = D.scatter.xlim, [y0, y1] = D.scatter.ylim, pad = 14;
+  const X = v => pad + (Math.min(x1, Math.max(x0, v)) - x0) / (x1 - x0) * (W - 2 * pad);
+  const Y = v => H - pad - (Math.min(y1, Math.max(y0, v)) - y0) / (y1 - y0) * (H - 2 * pad);
+  c.fillStyle = css("--plane");
+  for (const p of normalSet(t)) { c.beginPath(); c.arc(X(p[0]), Y(p[1]), 4, 0, 7); c.fill(); }
+  for (let k = 3; k >= 0; k--) {
+    const w = t - k; if (w < 0) continue;
+    c.globalAlpha = k === 0 ? 1 : 0.25 / k;
+    for (const p of D.scatter.windows[w]) {
+      c.fillStyle = GAS_COL[p[2] - 1]; c.beginPath(); c.arc(X(p[0]), Y(p[1]), k === 0 ? 4.5 : 3, 0, 7); c.fill();
+      if (k === 0) { c.strokeStyle = ink(); c.lineWidth = .8; c.stroke(); }
+    }
+  }
+  c.globalAlpha = 1;
+}
+function drawChart() {
+  const cv = $("ch").firstElementChild, [c, W, H] = fit(cv), L = 34, R = 8, T = 18, B = 20;
+  const X = i => L + i / (N - 1) * (W - L - R), Y = v => T + (1 - v) * (H - T - B);
+  const r = D.replays[strat], f = D.replays.frozen.acc;
+  c.font = "12px Hanken Grotesk, sans-serif"; c.fillStyle = css("--mute"); c.strokeStyle = css("--line"); c.lineWidth = 1;
+  for (const v of [0, .5, 1]) { c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(W - R, Y(v)); c.stroke(); c.fillText(v * 100 + "%", 0, Y(v) + 4); }
+  let prev = 0, lastLab = -99;
+  for (let i = 0; i < N; i++) if (D.batch[i] !== prev) {
+    prev = D.batch[i]; c.strokeStyle = css("--plane"); c.beginPath(); c.moveTo(X(i), T); c.lineTo(X(i), H - B); c.stroke();
+    if (X(i) - lastLab > 26) { c.fillText("B" + prev, X(i) + 2, H - 5); lastLab = X(i); }
+  }
+  for (let i = 0; i <= t; i++) {
+    if (r.event[i] === "alarm") { c.fillStyle = css("--alarm"); c.fillRect(X(i) - 3, T - 14, 7, 12); c.strokeStyle = "#111110"; c.strokeRect(X(i) - 3, T - 14, 7, 12); }
+    if (r.event[i] === "retrain") { c.fillStyle = ink(); c.fillRect(X(i) - 1, T - 14, 2.5, 12); }
+  }
+  const line = (a, n, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (let i = 0; i <= n; i++) i ? c.lineTo(X(i), Y(a[i])) : c.moveTo(X(i), Y(a[i])); c.stroke(); };
+  if (strat !== "frozen") line(f, t, css("--mute"), 1);
+  line(r.acc, t, ink(), 2.2);
+  c.fillStyle = ink(); c.beginPath(); c.arc(X(t), Y(r.acc[t]), 4.5, 0, 7); c.fill();
+}
+function eventText(w) {
+  const e = D.replays[strat].event[w];
+  if (e === "alarm") return [true, `Window ${w + 1}, ${month(w)}: drift alarm (two consecutive windows). ${D.n_labels} labels requested.`];
+  if (e === "request") return [false, `Window ${w + 1}: scheduled retraining. ${D.n_labels} labels requested.`];
+  if (e === "retrain") return [false, `Window ${w + 1}: labels received, model retrained, reference data updated.`];
+  return null;
+}
+function rebuildLog() {
+  const items = [];
+  for (let w = 0; w <= t; w++) { const e = eventText(w); if (e && (strat !== "always" || e[1].includes("retrained"))) items.push(e); }
+  const shown = items.slice(-4).reverse();
+  $("log").innerHTML = shown.length ? shown.map(([a, s]) => `<li class="${a ? "al" : ""}">${esc(s)}</li>`).join("")
+    : `<li class="mute">${strat === "frozen" ? "Frozen: the model is never retrained." : "No events yet. Press Play."}</li>`;
+}
+function render() {
+  const r = D.replays[strat], lvl = r.level[t], on = lvl >= 1;
+  $("scrub").value = t; $("rMonth").textContent = D.batch_months[D.batch[t]].replace("-", "–");
+  $("rAcc").textContent = Math.round(r.acc[t] * 100) + "%"; $("rLab").textContent = r.labels[t].toLocaleString();
+  $("rRet").textContent = r.event.slice(0, t + 1).filter(e => e === "retrain").length;
+  $("mTitle").textContent = "Drift level (" + (strat === "pca" ? "PCA reconstruction" : "KS test") + ", relative to the model’s reference data)";
+  const bar = $("mBar"); bar.style.width = (lvl / 3 * 100) + "%"; bar.className = on ? "on" : "";
+  $("mTxt").textContent = on ? "above threshold" : "normal";
+  drawScatter(); drawChart(); rebuildLog();
+}
+function step() { if (t < N - 1) { t++; render(); } else stop(); }
+function start() { if (t >= N - 1) t = 0; playing = true; $("play").textContent = "Pause"; clearInterval(timer); timer = setInterval(step, 420 / speed); }
+function stop() { playing = false; $("play").textContent = t >= N - 1 ? "Replay" : "Play"; clearInterval(timer); }
+$("play").onclick = () => playing ? stop() : start();
+$("restart").onclick = () => { t = 0; render(); start(); };
+$("scrub").oninput = e => { t = +e.target.value; render(); };
+$("speed").onclick = e => { const b = e.target.closest("button"); if (!b) return; speed = +b.dataset.s;
+  for (const x of $("speed").children) x.setAttribute("aria-pressed", x === b); if (playing) start(); };
+$("strat").onclick = e => { const b = e.target.closest("button"); if (!b) return; strat = b.dataset.k;
+  for (const x of $("strat").children) x.setAttribute("aria-pressed", x === b); render(); };
+document.addEventListener("keydown", e => { if (e.target.closest("input,select")) return;
+  if (e.key === "ArrowRight") { t = Math.min(N - 1, t + 1); render(); } if (e.key === "ArrowLeft") { t = Math.max(0, t - 1); render(); } });
+const roR = new ResizeObserver(() => { drawScatter(); drawChart(); }); roR.observe($("sc")); roR.observe($("ch"));
+
+/* ---------- bars ---------- */
+const bars = (rows, max = 100) => rows.map(r => {
+  const w = Math.max(0, Math.min(100, r.v / max * 100)), two = r.mark != null;
+  return `<div class="bar"><span>${esc(r.label)}</span><div class="t${two ? " two" : ""}"><i style="width:${w}%${r.col ? ";background:" + r.col : ""}"></i>${two ? `<u style="width:${r.mark / max * 100}%"></u>` : ""}</div><b>${esc(r.text ?? pct(r.v))}</b></div>`;
+}).join("");
+
+const lr = D.frozen.filter(r => r.model === "Logistic Regression");
+const ret = Object.fromEntries(D.frozen_vs_retrained.map(r => [r.batch, r.retrained_acc]));
+$("probBars").innerHTML = bars(lr.map(r => ({ label: "Month " + r.months, v: r.accuracy * 100, mark: ret[r.batch], text: pct(r.accuracy * 100) + " → " + pct(ret[r.batch]) })));
+
+const DETS = ["KS test", "Isolation Forest", "PCA reconstruction", "ADWIN (needs labels)"];
+const SETS = [["gas", "Gas sensors"], ["intel", "Indoor climate"], ["city", "Outdoor air"]];
+const BEST = { gas: ["KS test"], intel: ["PCA reconstruction"], city: ["KS test", "PCA reconstruction"] };
+const sb = Object.fromEntries(SETS.map(([k]) => [k, Object.fromEntries(D.scoreboards[k].map(r => [r.detector, r]))]));
+$("board").innerHTML = `<thead><tr><th>Detector</th>${SETS.map(s => `<th>${s[1]}</th>`).join("")}</tr></thead><tbody>` +
+  DETS.map(d => `<tr><td>${esc(d)}</td>${SETS.map(([k]) => { const r = sb[k][d];
+    return `<td class="${BEST[k].includes(d) ? "best" : ""}">${pct(r["detection rate (%)"])} detected<small>${pct(r["false-alarm runs (%)"])} false alarms</small></td>`; }).join("")}</tr>`).join("") + "</tbody>";
+
+const ex = { data: "gas", kind: "offset", level: "medium" };
+const NOTES = {
+  gas: "Gain changes barely affect the gas classifier, so they are the hardest to detect and the least harmful (benign drift).",
+  intel: "Indoor temperature follows a daily cycle, so each mote is first compared with its 5 nearest neighbours. ADWIN’s high rate here comes with alarms in 92% of drift-free runs.",
+  city: "Ozone follows a daily cycle, so windows are 24 hours long. KS detects more drift; PCA raises fewer false alarms (4%)."
+};
+function drawExp() {
+  const row = D.rates[ex.data].find(r => r.kind === ex.kind && r.level === ex.level);
+  $("expBars").innerHTML = bars(DETS.map(d => ({ label: d.replace(" (needs labels)", "*"), v: row[d], col: d.startsWith("ADWIN") ? "var(--mute)" : null })));
+  $("expNote").textContent = NOTES[ex.data] + " *ADWIN requires true labels.";
+}
+$("eData").onchange = e => { ex.data = e.target.value; drawExp(); };
+for (const id of ["eKind", "eLevel"]) $(id).onclick = e => { const b = e.target.closest("button"); if (!b) return;
+  ex[id === "eKind" ? "kind" : "level"] = b.dataset.v; for (const x of $(id).children) x.setAttribute("aria-pressed", x === b); drawExp(); };
+drawExp();
+
+const avg = (p, k) => { const a = D.city_calibration.filter(r => r.period === p).map(r => r[k]); return a.reduce((s, v) => s + v, 0) / a.length; };
+const p20 = "stream 2020", p21 = D.city_calibration.map(r => r.period).find(p => p !== p20);
+$("cMae").textContent = avg(p20, "MAE").toFixed(1) + " → " + avg(p21, "MAE").toFixed(1);
+$("cR2").textContent = avg(p20, "R²").toFixed(2) + " → " + avg(p21, "R²").toFixed(2).replace("-", "−");
+const ca = D.city_alarms, k20 = Object.keys(ca[0]).find(k => k.includes("2020")), k21 = Object.keys(ca[0]).find(k => k.includes("2021"));
+$("cityBars").innerHTML = bars(ca.filter(r => !r.detector.startsWith("Isolation")).flatMap(r => [{ label: r.detector + ", 2020", v: r[k20], col: "var(--mute)" }, { label: r.detector + ", 2021", v: r[k21] }]));
+const fx = D.false_alarm_fix, k0 = Object.keys(fx[0])[0], kb = Object.keys(fx[0]).find(k => k.startsWith("Before")), ka = Object.keys(fx[0]).find(k => k.startsWith("After"));
+$("fixBars").innerHTML = bars(fx.flatMap(r => [{ label: r[k0] + ", raw", v: r[kb], col: "var(--mute)" }, { label: r[k0] + ", corrected", v: r[ka] }]));
+const fails = {};
+for (const r of D.real_failures) { const f = fails[r.detector] ??= { n: 0, c: 0, e: 0 }; f.n++; f.c += r.caught ? 1 : 0; f.e += r["early warning"] ? 1 : 0; }
+$("failBars").innerHTML = bars(Object.entries(fails).map(([d, f]) => ({ label: d, v: f.c / f.n * 100, mark: f.e / f.n * 100,
+  text: pct(f.c / f.n * 100) + " detected, " + pct(f.e / f.n * 100) + " early" })));
+
+const pv = $("pareto").firstElementChild;
+function drawPareto() {
+  const W = pv.clientWidth, H = pv.clientHeight, L = 48, R = 20, T = 16, B = 44, small = W < 520;
+  const lx = Math.log10, a = lx(150), b = lx(20000);
+  const X = v => L + (lx(v) - a) / (b - a) * (W - L - R), Y = v => T + (100 - v) / 55 * (H - T - B);
+  let s = "";
+  for (const v of [50, 60, 70, 80, 90, 100]) s += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}%</text>`;
+  for (const v of [200, 1000, 5000, 20000]) s += `<text x="${X(v)}" y="${H - B + 18}" text-anchor="middle" font-size="12" fill="var(--mute)">${v.toLocaleString()}</text>`;
+  s += `<text x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle" font-size="13" fill="var(--mute)">Labels used (log scale)</text>`;
+  const POS = { "Detector (KS)": [0, -16], "Detector (PCA)": [0, 28], "Schedule every 2,000": [-1, 4], "Schedule every 1,000": [1, -12], "Always (all labels)": [-1, -10] };
+  for (const r of D.strategy_summary) {
+    const det = r.strategy.startsWith("Detector"), x = X(r.labels_mean), y = Y(r.accuracy_mean), P = POS[r.strategy] || [1, 4];
+    const side = P[0] > 0 && x >= W * .7 ? -1 : P[0];
+    const lab = (small ? r.strategy.replace("Schedule every", "Every").replace(" (all labels)", "") : r.strategy) + "  " + r.accuracy_mean.toFixed(1) + "%";
+    s += `<line x1="${x}" x2="${x}" y1="${Y(r.accuracy_mean + r.accuracy_std)}" y2="${Y(r.accuracy_mean - r.accuracy_std)}" stroke="var(--ink)"/>`;
+    s += det ? `<rect x="${x - 8}" y="${y - 8}" width="16" height="16" fill="var(--alarm)" stroke="#111110" stroke-width="1.5"/>` : `<circle cx="${x}" cy="${y}" r="6" fill="var(--ink)"/>`;
+    s += `<text x="${x + side * 14}" y="${y + P[1]}" text-anchor="${["end", "middle", "start"][side + 1]}" font-size="${small ? 11 : 13}" font-weight="${det ? 700 : 400}" fill="var(--ink)">${esc(lab)}</text>`;
+  }
+  pv.innerHTML = s;
+}
+const roP = new ResizeObserver(drawPareto); roP.observe(pv);
+const redraw = () => { render(); drawPareto(); };
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", redraw);
+new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+render();
+}
+</script>
+</body>
+</html>

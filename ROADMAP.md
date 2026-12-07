@@ -12,8 +12,8 @@ Each stage is one notebook (or a small group of notebooks). Each builds on the o
 | 5 | Second sensor type | `05_intel_lab.ipynb` | Same pipeline on Intel Berkeley Lab (temperature / humidity / light) | "Does it work on a different kind of sensor?" | ✅ Done |
 | 6 | Third sensor type | `06_senseurcity.ipynb` | Same pipeline on SensEURCity low-cost air sensors | "Does it hold in real field deployments?" | ✅ Done |
 | 7 | The fixer | `07_detect_and_retrain.ipynb` | When an alarm fires, retrain the model; show accuracy recovering | "Can we recover once drift is caught?" | ✅ Done |
-| 8 | Live dashboard | `dashboard/` | Replay sensor data "live": drift → alarm → retrain → recovery | The demo for the presentation | ▶ Next |
-| 9 | Report + presentation | `docs/` | Write-up with the 12 papers, method, results, limitations; slides | Final submission | |
+| 8 | Website + live demo | `website/` | Results website with a live replay: drift → alarm → retrain → recovery, strategy switching, drift explorer | The demo for the presentation | ✅ Done |
+| 9 | Report + presentation | `docs/` | Write-up with the 12 papers, method, results, limitations; slides | Final submission | ▶ Next |
 
 **Rule:** finish each stage, understand it, save it to GitHub, then move on.
 If time gets tight, stages 6 and 8 are the ones to shrink first.
