@@ -56,6 +56,8 @@ src/         reusable Python code (data loaders, detectors, drift injection, eva
 results/     figures and tables produced by the notebooks
 website/     the results website and live replay (deployed on Vercel)
 report/      scripts that draw the report figures and check the real battery failures
+tests/       unit tests for the src modules (run with: pytest tests)
+docs/        architecture of the pipeline and the code
 data/        raw datasets (not uploaded; see "Getting the data")
 ```
 
@@ -82,7 +84,7 @@ Datasets are not stored in this repository. Download them into `data/`:
 ## Setup and running
 
 ```
-python -m pip install pandas numpy scipy scikit-learn matplotlib jupyter
+python -m pip install -r requirements.txt
 ```
 
 Open the notebooks in VS Code or Jupyter and run them in order. ADWIN is
