@@ -40,7 +40,7 @@ button,select{font:inherit;color:inherit}
 .byline{font-size:15px;color:var(--mute);margin-top:6px}
 </style>
 <header class="top"><span><b>Sensor Drift Watch</b> <span class="mute">MITS-6800G final project</span></span>
-<nav aria-label="Sections"><a href="#replay">Live replay</a><a href="#problem">Problem</a><a href="#datasets">Datasets</a><a href="#explore">Injected faults</a><a href="#real">Real drift</a><a href="#retrain">Retraining</a><a href="#method">Method</a></nav></header>
+<nav aria-label="Sections"><a href="#replay">Live replay</a><a href="#problem">Problem</a><a href="#datasets">Datasets</a><a href="#explore">Injected faults</a><a href="#real">Real drift</a><a href="#retrain">Retraining</a><a href="#architecture">Architecture</a><a href="#method">Method</a></nav></header>
 
 <section class="band hero"><div class="wrap">
 <h1>Label-free early detection of sensor drift: a cross-domain empirical study</h1>
@@ -201,13 +201,62 @@ td small{display:block;color:var(--mute);font-size:13px}td.best small{color:var(
 </div></section>
 
 <style>
+.flow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin-top:24px;align-items:stretch}
+.stage{position:relative;background:var(--plane2);border:1px solid var(--line);border-radius:4px;padding:12px 12px 14px;margin-right:22px}
+.stage:last-child{margin-right:0}
+.stage::after{content:"";position:absolute;right:-17px;top:50%;width:12px;height:12px;border-top:2px solid var(--ink);border-right:2px solid var(--ink);transform:translateY(-50%) rotate(45deg)}
+.stage:last-child::after{display:none}
+.stage b{display:block;font-size:15px;margin-bottom:4px}.stage span{font-size:13px;color:var(--mute);display:block}
+.stage .n{font-size:12px;font-weight:700;color:var(--mute);margin-bottom:6px}
+.stage.key{background:var(--bg);border:2px solid var(--ink)}.stage.alarm{background:var(--alarm);border-color:var(--alarmInk);color:var(--alarmInk)}.stage.alarm span,.stage.alarm .n{color:var(--alarmInk)}
+.loop{margin-top:10px;border:2px dashed var(--line);border-top:0;height:22px;margin-inline:8% 8%;border-radius:0 0 6px 6px;position:relative}
+.loopnote{font-size:13px;color:var(--mute);text-align:center;margin-top:6px}
+.base{margin-top:14px;font-size:14px;border-left:4px solid var(--mute);padding:6px 12px;background:var(--plane2)}
+.layers{display:grid;gap:10px;margin-top:22px}
+.layer{display:grid;grid-template-columns:11em minmax(0,1fr);gap:14px;align-items:center;border:1px solid var(--line);border-radius:4px;padding:12px 14px}
+.layer h3{font-size:15px}.layer p{margin:2px 0 0;font-size:13px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{font-size:13px;padding:4px 9px;border-radius:3px;background:var(--plane2);border:1px solid var(--line);white-space:nowrap}
+.chips i{font-style:normal;color:var(--mute);font-size:13px}
+@media(max-width:900px){.flow{grid-template-columns:minmax(0,1fr)}.stage{margin:0 0 22px}.stage::after{right:auto;left:50%;top:auto;bottom:-17px;transform:translateX(-50%) rotate(135deg)}.loop{display:none}}
+@media(max-width:600px){.layer{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="architecture"><div class="wrap">
+<h2>System architecture</h2>
+<p>The monitoring pipeline works on unlabelled readings. Labels are requested only after an alarm, and the retrained model then replaces the model in use.</p>
+<div class="flow" aria-label="Monitoring pipeline">
+ <div class="stage"><div class="n">1</div><b>Sensor stream</b><span>Unlabelled readings from gas, indoor or outdoor sensors</span></div>
+ <div class="stage"><div class="n">2</div><b>Windows and features</b><span>100 readings, 3 hours or 1 day per window; neighbour residuals for environmental data</span></div>
+ <div class="stage key"><div class="n">3</div><b>Label-free detectors</b><span>KS test on PCA components, Isolation Forest, PCA reconstruction error</span></div>
+ <div class="stage"><div class="n">4</div><b>Alarm rule</b><span>Threshold calibrated on drift-free data; two windows in a row</span></div>
+ <div class="stage alarm"><div class="n">5</div><b>Drift alarm</b><span>Request the true labels of the next 200 readings</span></div>
+ <div class="stage"><div class="n">6</div><b>Retrain</b><span>New model and new reference data for the detector</span></div>
+</div>
+<div class="loop" aria-hidden="true"></div>
+<p class="loopnote">The retrained model and its new reference data feed back into steps 1 to 3.</p>
+<p class="base"><b>Baseline for comparison:</b> ADWIN watches the model’s errors. It needs the true label of every reading, which the pipeline above avoids.</p>
+
+<h3 style="margin-top:36px">Software components</h3>
+<div class="layers">
+ <div class="layer"><div><h3>Data</h3><p>Public datasets, read locally</p></div>
+  <div class="chips"><span class="chip">UCI Gas Sensor Array Drift</span><span class="chip">Intel Berkeley Research Lab</span><span class="chip">SensEURCity Zagreb</span><i>→</i><span class="chip">src/gas_data.py</span><span class="chip">src/intel_data.py</span><span class="chip">src/senseurcity_data.py</span></div></div>
+ <div class="layer"><div><h3>Methods</h3><p>Reusable Python modules</p></div>
+  <div class="chips"><span class="chip">src/detectors.py</span><span class="chip">src/drift_injection.py</span><span class="chip">src/evaluation.py</span><span class="chip">src/retraining.py</span></div></div>
+ <div class="layer"><div><h3>Experiments</h3><p>Run in order, results saved as tables</p></div>
+  <div class="chips"><span class="chip">notebooks 01–07</span><i>→</i><span class="chip">results/*.csv and charts</span></div></div>
+ <div class="layer"><div><h3>Presentation</h3><p>Report and this website</p></div>
+  <div class="chips"><span class="chip">report/make_figures.py</span><i>→</i><span class="chip">report figures</span><span class="chip">website/build_demo_data.py</span><i>→</i><span class="chip">demo_data.js</span><i>→</i><span class="chip">static website on Vercel</span></div></div>
+</div>
+</div></section>
+
+<style>
 .steps{list-style:none;padding:0;margin:24px 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px;counter-reset:s}
 .steps li{counter-increment:s;border-top:3px solid var(--ink);padding-top:10px;font-size:15px}
 .steps li::before{content:counter(s);font-weight:700;font-size:22px;display:block}
 .refs{columns:2 340px;column-gap:36px;font-size:14px;padding-left:1.4em;margin-top:20px}.refs li{margin-bottom:6px;break-inside:avoid}
 @media(max-width:900px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-<section class="band" id="method"><div class="wrap">
+<section class="band alt" id="method"><div class="wrap">
 <h2>Method</h2>
 <ol class="steps">
  <li><b>Time-based split.</b> Models are trained on earlier data and tested on later data only, to avoid leakage.</li>
