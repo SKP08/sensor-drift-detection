@@ -2,4 +2,4 @@ detector,detection rate (%),precision (%),false-alarm runs (%),median delay,need
 KS test,81.11111111111111,100.0,0.0,150.0,no
 Isolation Forest,51.11111111111111,99.77220956719817,5.0,200.0,no
 PCA reconstruction,70.55555555555556,99.867197875166,5.0,150.0,no
-ADWIN (needs labels),11.666666666666666,,0.0,181.0,YES
+ADWIN (needs labels),11.11111111111111,,0.0,177.0,YES

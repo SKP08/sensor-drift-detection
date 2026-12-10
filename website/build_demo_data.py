@@ -92,7 +92,7 @@ for key, (name, kw) in strategies.items():
                         event=[r["event"] for r in rows], labels=[r["labels"] for r in rows])
     print(key, "accuracy", round(np.mean([r["acc"] for r in rows]) * 100, 1), "labels", rows[-1]["labels"])
 
-# drift meter: KS score against the ORIGINAL reference (what a frozen system would see)
+# drift meter: KS score against the original reference data
 ks0 = make_ks(X_ref)
 meter = []
 for start in range(0, len(y), WINDOW):

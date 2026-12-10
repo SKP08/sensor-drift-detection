@@ -1,17 +1,15 @@
 """
-retraining.py - simulate keeping a model accurate on a drifting sensor stream.
+Simulation of retraining policies on a drifting stream.
 
-Strategies (how we decide WHEN to retrain):
+Strategies:
     frozen    : never retrain
     schedule  : retrain every `every` readings, no matter what
     detector  : retrain only after a drift alarm (2 windows in a row)
     always    : retrain after every window (needs a label for every reading)
 
-Retraining is realistic: when we decide to retrain at reading t, we ask for the true
-labels of the NEXT `n_labels` readings (e.g. a lab tests those samples). Until they
-arrive, the old model keeps predicting. Then the model is retrained on those labelled
-readings only, and (for the detector strategy) the detector learns them as its new
-"normal".
+A retraining decision at reading t requests the labels of the next `n_labels` readings.
+The current model keeps predicting until they arrive; the model is then retrained on
+those readings only, and in the detector strategy the detector is refitted on them.
 """
 import numpy as np
 
@@ -36,13 +34,13 @@ def simulate(strategy, X, y, X_ref, y_ref, make_model, make_detector, window=100
             labels_used += n_labels
             retrain_at.append(pending)
             if detector is not None:
-                detector = make_detector(X[lo:pending])        # new "normal" = the recent data
+                detector = make_detector(X[lo:pending])        # refit detector on the new data
             pending, last_alarm = None, False
 
         if pending is None:
             if strategy == "detector":
                 alarm = detector.alarm(X[start:end])
-                if alarm and last_alarm:                       # 2 windows in a row
+                if alarm and last_alarm:                       # two consecutive windows
                     pending = end + n_labels
                     alarm_at.append(end)
                 last_alarm = alarm

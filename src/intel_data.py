@@ -1,11 +1,11 @@
 """
-intel_data.py - loader for the Intel Berkeley Research Lab sensor network data.
+Loader for the Intel Berkeley Research Lab data (Bodik et al., 2004).
 
 54 wireless sensors (motes) in one lab, Feb 28 - Apr 5 2004, reading
 temperature (deg C), humidity (%), light (lux) and battery voltage (V)
-about every 31 seconds. Official source: db.csail.mit.edu/labdata (Bodik et al., 2004).
+about every 31 seconds. Source: db.csail.mit.edu/labdata.
 
-Usage (from a notebook in the notebooks/ folder):
+Usage from notebooks/:
     import sys; sys.path.append("..")
     from src.intel_data import load_intel, to_wide, load_locations, nearest_neighbours
 """
@@ -60,6 +60,6 @@ def neighbour_residuals(values):
     """For each column (mote): its value minus the median of all columns at that time.
 
     If the whole room warms up, every mote rises together and the residuals do not change.
-    If ONE mote drifts, its residual moves away from zero."""
+    A single drifting mote moves its own residual away from zero."""
     values = np.asarray(values, dtype=float)
     return values - np.median(values, axis=1, keepdims=True)

@@ -1,19 +1,19 @@
 """
-detectors.py - the four drift detectors used in this project.
+Drift detectors.
 
-Label-free detectors (they only look at sensor readings):
+Label-free (use only the sensor readings):
     KSDetector              - Kolmogorov-Smirnov tests on PCA components (Rabanser et al., 2019)
-    IsolationForestDetector - share of "weird" readings (Liu et al., 2008)
-    PCAReconstructionDetector - how badly new readings fit the normal patterns
+    IsolationForestDetector - mean anomaly score of the window (Liu et al., 2008)
+    PCAReconstructionDetector - median PCA reconstruction error of the window
 
-Label-based detector (needs the true answers):
+Label-based:
     ADWIN                   - adaptive window on the model's error stream (Bifet & Gavalda, 2007)
 
-Every label-free detector has the same three methods:
-    fit(X_reference)            learn what "normal" looks like
-    score(X_window)             one number: how different this window looks
+Common interface of the label-free detectors:
+    fit(X_reference)            fit on drift-free reference data
+    score(X_window)             drift score of one window
     calibrate(X_calib, ...)     set the alarm threshold from drift-free data
-    alarm(X_window)             True / False
+    alarm(X_window)             bool
 """
 import numpy as np
 from scipy.stats import ks_2samp
@@ -23,14 +23,14 @@ from sklearn.preprocessing import StandardScaler
 
 
 class _WindowDetector:
-    """Shared code: alarm threshold calibrated on drift-free windows."""
+    """Base class: threshold calibration on drift-free windows."""
 
     higher_is_drift = True
     threshold = None
 
     def calibrate(self, X_calib, window_size, n_windows=500, false_alarm_rate=0.01, seed=0):
-        """Draw many random windows from drift-free data, score each one, and put the
-        threshold so that only `false_alarm_rate` of them (e.g. 1%) would raise an alarm."""
+        """Threshold from randomly sampled windows of drift-free data, set so that a share
+        `false_alarm_rate` of them would raise an alarm."""
         rng = np.random.default_rng(seed)
         scores = []
         for _ in range(n_windows):
@@ -42,12 +42,11 @@ class _WindowDetector:
         return self.threshold
 
     def calibrate_blocks(self, X_calib, window_size, margin=None):
-        """Calibrate on CONSECUTIVE windows of drift-free data (for time series).
+        """Threshold from consecutive, non-overlapping windows of drift-free data.
 
-        Readings taken minutes apart are very similar (autocorrelation), so a window of
-        consecutive readings varies much more than a window of randomly picked readings.
-        Here we score back-to-back windows of the drift-free period, exactly like the
-        detector will see them later, and put the threshold just beyond the most extreme one:
+        Used for autocorrelated time series, where windows of consecutive readings vary
+        more than windows of randomly sampled readings. The threshold is placed beyond
+        the most extreme calibration window:
             higher-is-drift scores : threshold = largest calibration score x margin (default 1.1)
             KS p-values            : threshold = smallest calibration p-value / margin (default 2)
         """
@@ -66,8 +65,8 @@ class _WindowDetector:
 
 
 class KSDetector(_WindowDetector):
-    """Reduce the 128 features to k PCA components, then run one KS test per component.
-    Score = the smallest p-value x k  (Bonferroni correction). Small score = drift."""
+    """Two-sample KS test on each of k PCA components (fitted on the reference data).
+    Score: smallest p-value x k (Bonferroni). Lower score means stronger evidence of drift."""
 
     higher_is_drift = False
 
@@ -86,14 +85,14 @@ class KSDetector(_WindowDetector):
         return min(1.0, min(p_values) * self.n_components)      # Bonferroni-corrected p-value
 
     def calibrate(self, X_calib=None, window_size=None, alpha=0.05, **kwargs):
-        """KS is a real statistical test, so the threshold is simply alpha (0.05)."""
+        """Use the significance level directly as the threshold."""
         self.threshold = alpha
         return alpha
 
 
 class IsolationForestDetector(_WindowDetector):
-    """Isolation Forest learns normal readings. Score = average anomaly score of the window
-    (higher = the window looks less like the normal data)."""
+    """Isolation Forest fitted on reference data. Score: mean anomaly score of the window
+    (higher is more anomalous)."""
 
     def __init__(self, n_estimators=200, seed=0):
         self.n_estimators = n_estimators
@@ -106,13 +105,12 @@ class IsolationForestDetector(_WindowDetector):
         return self
 
     def score(self, X_window):
-        # score_samples: higher = more normal, so we flip the sign
+        # score_samples is higher for normal points; negate
         return float(-self.forest.score_samples(self.scaler.transform(X_window)).mean())
 
 
 class PCAReconstructionDetector(_WindowDetector):
-    """PCA learns how the sensors normally move together. Each reading is compressed and
-    rebuilt; score = average rebuild error of the window (higher = breaks the normal pattern)."""
+    """PCA fitted on reference data. Score: median squared reconstruction error over the window."""
 
     def __init__(self, variance_kept=0.90):
         self.variance_kept = variance_kept
@@ -172,7 +170,7 @@ class ADWIN:
         eps_cut = np.sqrt((1.0 / (2 * m)) * np.log(4.0 * n / self.delta))
         changed = np.abs(mean_old - mean_new) > eps_cut
         if changed.any():
-            cut = splits[np.argmax(changed)]       # drop everything before the first change point
+            cut = splits[np.argmax(changed)]       # drop data before the change point
             self.window = self.window[cut:]
             return True
         return False

@@ -9,9 +9,8 @@ MITS-6800G Machine Learning — Final Project, Ontario Tech University
 
 ## What this project does
 
-Every physical sensor drifts over time: ageing, contamination and environmental
-stress slowly change its readings, and machine learning models built on those
-readings silently get worse. This project builds a sensor-agnostic monitoring
+Physical sensors drift over time through ageing, contamination and environmental
+stress, and models trained on their readings degrade without any visible error. This project builds a sensor-agnostic monitoring
 pipeline that watches only the unlabeled sensor readings, raises an alarm when
 drift begins, before the downstream model fails, and then retrains the model so
 its accuracy recovers.
@@ -51,8 +50,8 @@ model's error stream (requires labels).
 ## Repository layout
 
 ```
-notebooks/   step-by-step Jupyter notebooks (run in order)
-src/         reusable Python code (data loaders, detectors, drift injection, evaluation, retraining)
+notebooks/   Jupyter notebooks (run in order)
+src/         data loaders, detectors, drift injection, evaluation, retraining
 results/     figures and tables produced by the notebooks
 website/     the results website and live replay (deployed on Vercel)
 report/      scripts that draw the report figures and check the real battery failures

@@ -1,10 +1,7 @@
 """
-gas_data.py - reusable loader for the UCI Gas Sensor Array Drift dataset.
+Loader for the UCI Gas Sensor Array Drift dataset (Vergara et al., 2012).
 
-Every notebook that needs the gas data imports from here, so the loading
-code is written once and is identical everywhere.
-
-Usage (from a notebook in the notebooks/ folder):
+Usage from notebooks/:
     import sys; sys.path.append("..")
     from src.gas_data import load_gas_data, FEATURE_NAMES, GAS_NAMES, BATCH_MONTHS
     df = load_gas_data()

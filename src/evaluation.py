@@ -1,8 +1,5 @@
 """
-evaluation.py - run detectors over a stream and measure how well they did.
-
-Shared by every experiment notebook (gas, Intel Lab, SensEURCity), so all
-datasets are judged in exactly the same way.
+Stream evaluation: window alarms, persistence rule, detection delay and bootstrap CIs.
 """
 import numpy as np
 
@@ -15,13 +12,12 @@ def window_starts(n_readings, window):
 
 
 def window_alarms(detector, X_stream, window):
-    """Run a label-free detector on every window. Returns one True/False per window."""
+    """Alarm (bool) for each consecutive window."""
     return np.array([detector.alarm(X_stream[s:s + window]) for s in window_starts(len(X_stream), window)])
 
 
 def confirm(alarms, k=2):
-    """Persistence rule: an alarm only counts if the last k windows ALL raised an alarm.
-    k=1 means 'raise the alarm on a single window'."""
+    """Persistence rule: alarm only if the last k windows all raised an alarm (k=1: no rule)."""
     alarms = np.asarray(alarms, dtype=bool)
     if k <= 1:
         return alarms
@@ -35,10 +31,10 @@ def score_run(alarms, window, onset):
     """Compare window alarms with the known drift onset.
 
     Returns a dict with:
-        false_alarms : alarm windows BEFORE the drift started (should be 0)
-        clean_windows: how many windows were drift-free
-        true_alarms  : alarm windows AFTER the drift started
-        detected     : did any alarm happen after the onset?
+        false_alarms : alarm windows before the onset
+        clean_windows: number of windows before the onset
+        true_alarms  : alarm windows after the onset
+        detected     : any alarm after the onset
         delay        : readings from onset until the end of the first alarm window (NaN if missed)
     """
     starts = window_starts(len(alarms) * window, window)
@@ -65,10 +61,7 @@ def adwin_first_alarms(errors, onset, delta=0.002):
 
 
 def bootstrap_ci(values, stat=np.median, n_boot=2000, level=0.95, seed=0):
-    """95% bootstrap confidence interval.
-
-    Resample the values WITH replacement many times, compute the statistic each time,
-    and take the middle 95% of those results. Returns (low, high), or (nan, nan) if empty."""
+    """Percentile bootstrap confidence interval of `stat`. Returns (nan, nan) if empty."""
     values = np.asarray([v for v in values if not np.isnan(v)], dtype=float)
     if len(values) == 0:
         return np.nan, np.nan

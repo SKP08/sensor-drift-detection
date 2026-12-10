@@ -61,6 +61,7 @@ raw = load_intel(ROOT / "data" / "intel")
 temp = to_wide(raw, "temperature"); volt = to_wide(raw, "voltage")
 net = temp.median(axis=1)
 fails = pd.read_csv(RES / "05_real_failures.csv"); fails["failure time"] = pd.to_datetime(fails["failure time"])
+fails = fails.drop(columns=["excess over network (°C)", "real failure"], errors="ignore")   # recomputed below
 events = fails[["failing mote", "failure time"]].drop_duplicates()
 dev = {}
 for m, t in events.values:
