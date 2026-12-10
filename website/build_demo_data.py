@@ -134,7 +134,9 @@ data = dict(
     scoreboards={"gas": records(csv("04_scoreboard.csv")), "intel": records(csv("05_scoreboard.csv")),
                  "city": records(csv("06_scoreboard.csv"))},
     false_alarm_fix=records(csv("05_false_alarm_fix.csv", index_col=0).reset_index()),
-    real_failures=records(csv("05_real_failures.csv")),
+    # only the 15 clusters with a real battery failure (see report/make_extra_figures.py)
+    real_failures=records(pd.read_csv("../report/figures/intel_failures_checked.csv")
+                          .query("`real failure`").drop(columns=["excess over network (degC)", "real failure"])),
     city_calibration=records(csv("06_real_calibration_drift.csv")),
     city_alarms=records(csv("06_real_drift_alarms.csv")),
     strategy_summary=records(csv("07_strategy_summary.csv")),

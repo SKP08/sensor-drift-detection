@@ -55,6 +55,7 @@ notebooks/   step-by-step Jupyter notebooks (run in order)
 src/         reusable Python code (data loaders, detectors, drift injection, evaluation, retraining)
 results/     figures and tables produced by the notebooks
 website/     the results website and live replay (deployed on Vercel)
+report/      scripts that draw the report figures and check the real battery failures
 data/        raw datasets (not uploaded; see "Getting the data")
 ```
 
